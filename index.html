@@ -373,9 +373,9 @@
 
       try {
         const [fRes, cRes, wRes] = await Promise.all([
-          fetch("./data/formulas.json"),
-          fetch("./data/clauses.json"),
-          fetch("./data/contraindications.json")
+          fetch("./data_formulas.json"),
+          fetch("./data_clauses.json"),
+          fetch("./data_contraindications.json")
         ]);
         state.formulas = await fRes.json();
         state.clauses = await cRes.json();
