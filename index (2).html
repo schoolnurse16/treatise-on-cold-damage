@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>桂林古本《傷寒雜病論》五步問診辨證系統</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --text: #222;
+      --muted: #666;
+      --accent: #7a2e22;
+      --accent-light: #f4ebe9;
+      --border: #ddd6c9;
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+    }
+    body {
+      font-family: "Noto Serif TC", "Microsoft JhengHei", serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 12px;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      color: var(--accent);
+      font-size: 1.7rem;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: normal;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tag-btn {
+      border: 1px solid var(--border);
+      background: #faf9f6;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: all 0.15s;
+    }
+    .tag-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .tag-btn.danger-tag.active {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 18px 0;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .alert-box {
+      background: var(--danger-bg);
+      border-left: 5px solid var(--danger);
+      color: var(--danger);
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+    }
+    .clause-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fcfbf8;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-right: 6px;
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+    .badge.theory {
+      background: #eee;
+      color: #555;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .formula-box {
+      border: 2px solid var(--accent);
+      background: #fffdfb;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 10px;
+    }
+    .mod-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      font-size: 0.92rem;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>桂林古本《傷寒雜病論》五步問診辨證系統</h1>
+      <p>支援主／兼／鑑別加權、條文純度懲罰、方劑字典關聯與汗吐下三法禁忌警示</p>
+    </header>
+
+    <div class="card">
+      <h2>第 1 步：主證 <span class="hint">限選 2 項（權重 +10，必中至少 1 項）</span></h2>
+      <div id="main-tags" class="tags"></div>
+    </div>
+
+    <div class="card">
+      <h2>第 2 步：兼證 <span class="hint">限選 3 項（權重 +4）</span></h2>
+      <div id="sub-tags" class="tags"></div>
+    </div>
+
+    <div class="card">
+      <h2>第 3 步：補充確認與鑑別特徵 <span class="hint">脈象／寒熱／二便（權重 +5）＋ 汗吐下禁忌篩檢</span></h2>
+      <div id="diff-tags" class="tags" style="margin-bottom: 12px;"></div>
+      <div style="font-size:0.9rem; color:var(--danger); margin-bottom:6px;"><strong>⚠ 用藥禁忌特徵（勾選將觸發第 5 步安全警示）：</strong></div>
+      <div id="contra-tags" class="tags"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="btn-run">執行五步辨證</button>
+      <button class="btn-secondary" id="btn-reset">清除重選</button>
+    </div>
+
+    <div id="step4-card" class="card hidden">
+      <h2>第 4 步：候選條文 <span class="hint">含「病機／鑑別參考」與可開方條文</span></h2>
+      <div id="candidate-list"></div>
+    </div>
+
+    <div id="step5-card" class="card hidden">
+      <h2>第 5 步：最對證方劑與用藥安全警示 <span class="hint">已自動過濾 has_formula: false</span></h2>
+      <div id="warning-area"></div>
+      <div id="best-formula-area"></div>
+    </div>
+  </div>
+
+  <script>
+    const MAIN_OPTIONS = ["發熱", "惡寒", "惡風", "頭痛", "往來寒熱", "胸脅苦滿", "潮熱", "腹滿", "腹中痛", "下利"];
+    const SUB_OPTIONS = ["有汗", "無汗", "鼻鳴", "乾嘔", "身疼", "喘", "煩躁", "心煩", "喜嘔", "口渴", "大便硬", "小便不利", "咳", "嘔"];
+    const DIFF_OPTIONS = ["脈浮緩", "脈浮緊", "脈弦", "脈微細", "口不渴", "惡熱不惡寒", "小便赤", "小便清"];
+    const CONTRA_OPTIONS = ["咽喉乾燥", "淋家", "衄家", "亡血", "尺脈微弱", "惡寒未解", "脈浮大", "嘔多", "動氣在右", "諸外實"];
+
+    const state = {
+      main: new Set(),
+      sub: new Set(),
+      diff: new Set(),
+      contra: new Set(),
+      formulas: {},
+      clauses: [],
+      contraindications: []
+    };
+
+    const PENALTY_PER_EXTRA = 0.8;
+
+    function renderTagGroup(containerId, items, setKey, maxLimit, isDanger = false) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tag-btn" + (isDanger ? " danger-tag" : "") + (state[setKey].has(item) ? " active" : "");
+        btn.textContent = item;
+        btn.addEventListener("click", () => {
+          if (state[setKey].has(item)) {
+            state[setKey].delete(item);
+          } else {
+            if (maxLimit && state[setKey].size >= maxLimit) {
+              alert(`此步驟最多選擇 ${maxLimit} 項`);
+              return;
+            }
+            state[setKey].add(item);
+          }
+          renderTagGroup(containerId, items, setKey, maxLimit, isDanger);
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function escapeText(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function scoreClause(clause) {
+      const mainHits = clause.main_tags.filter(t => state.main.has(t));
+      if (state.main.size > 0 && mainHits.length === 0) return null;
+
+      const subHits = clause.sub_tags.filter(t => state.sub.has(t));
+      const diffHits = clause.diff_tags.filter(t => state.diff.has(t));
+
+      const totalClauseTags = new Set([...clause.main_tags, ...clause.sub_tags, ...clause.diff_tags]).size;
+      const totalHits = mainHits.length + subHits.length + diffHits.length;
+      if (totalHits === 0) return null;
+
+      const unmatchedCount = Math.max(0, totalClauseTags - totalHits);
+      const score = (mainHits.length * 10) + (subHits.length * 4) + (diffHits.length * 5) - (unmatchedCount * PENALTY_PER_EXTRA);
+
+      return {
+        clause,
+        score: Number(score.toFixed(2)),
+        mainHits,
+        subHits,
+        diffHits,
+        unmatchedCount
+      };
+    }
+
+    function runDiagnosis() {
+      const results = state.clauses
+        .map(scoreClause)
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score || b.mainHits.length - a.mainHits.length);
+
+      const step4 = document.getElementById("step4-card");
+      const step5 = document.getElementById("step5-card");
+      const candList = document.getElementById("candidate-list");
+      const warnArea = document.getElementById("warning-area");
+      const bestArea = document.getElementById("best-formula-area");
+
+      step4.classList.remove("hidden");
+      step5.classList.remove("hidden");
+      candList.innerHTML = "";
+      warnArea.innerHTML = "";
+      bestArea.innerHTML = "";
+
+      if (results.length === 0) {
+        candList.innerHTML = "<p>未命中任何條文，請調整主證或兼證勾選條件。</p>";
+        bestArea.innerHTML = "<p>目前無符合的可推薦方劑。</p>";
+        return;
+      }
+
+      results.slice(0, 5).forEach(r => {
+        const div = document.createElement("div");
+        div.className = "clause-item";
+        const typeBadge = r.clause.has_formula
+          ? `<span class="badge">可開方</span>`
+          : `<span class="badge theory">病機／鑑別參考</span>`;
+        div.innerHTML = `
+          <div>${typeBadge}<strong>${escapeText(r.clause.chapter)}</strong> ｜ 得分：<strong>${r.score}</strong></div>
+          <div style="margin-top:4px;">${escapeText(r.clause.text)}</div>
+          <div class="meta">
+            主證命中：${r.mainHits.join("、") || "無"} ｜ 
+            兼證命中：${r.subHits.join("、") || "無"} ｜ 
+            鑑別命中：${r.diffHits.join("、") || "無"} ｜ 
+            未命中條文症狀數：${r.unmatchedCount}
+          </div>
+        `;
+        candList.appendChild(div);
+      });
+
+      const bestWithFormula = results.find(r => r.clause.has_formula && r.clause.formula_ids.length > 0);
+      if (!bestWithFormula) {
+        bestArea.innerHTML = "<p>候選條文中僅有純理論條文（has_formula: false），未產出對應方劑。</p>";
+        return;
+      }
+
+      const fId = bestWithFormula.clause.formula_ids[0];
+      const formula = state.formulas[fId];
+      if (!formula) {
+        bestArea.innerHTML = `<p>找不到方劑字典編號：${escapeText(fId)}</p>`;
+        return;
+      }
+
+      // 汗吐下禁忌檢查
+      const matchedWarnings = state.contraindications.filter(rule => {
+        if (rule.forbidden_method !== formula.method) return false;
+        return rule.triggers_any.some(t => state.contra.has(t));
+      });
+
+      matchedWarnings.forEach(w => {
+        const alertDiv = document.createElement("div");
+        alertDiv.className = "alert-box";
+        alertDiv.innerHTML = `
+          <strong>【${escapeText(w.label_zh)}】警示（${escapeText(w.source)}）</strong><br/>
+          ${escapeText(w.warning)}
+        `;
+        warnArea.appendChild(alertDiv);
+      });
+
+      // 自動比對加減法提示
+      const modHtml = (formula.modifications || [])
+        .map(m => {
+          const hit = state.sub.has(m.condition) || state.main.has(m.condition);
+          return `<li>${hit ? "<strong>★ 建議加減｜</strong>" : ""}若${escapeText(m.condition)}：${escapeText(m.change)}</li>`;
+        })
+        .join("");
+
+      bestArea.innerHTML = `
+        <div class="formula-box">
+          <h3 style="margin:0 0 8px; color:var(--accent);">${escapeText(formula.name)} <span class="badge">${escapeText(formula.method_zh)}</span></h3>
+          <div><strong>對應條文：</strong>${escapeText(bestWithFormula.clause.text)}</div>
+          <div style="margin-top:8px;"><strong>組成：</strong>${escapeText(formula.composition)}</div>
+          <div style="margin-top:6px;"><strong>煎服法：</strong>${escapeText(formula.decoction)}</div>
+          ${modHtml ? `<div style="margin-top:10px;"><strong>方後加減規則：</strong><ul class="mod-list">${modHtml}</ul></div>` : ""}
+        </div>
+      `;
+    }
+
+    async function init() {
+      renderTagGroup("main-tags", MAIN_OPTIONS, "main", 2);
+      renderTagGroup("sub-tags", SUB_OPTIONS, "sub", 3);
+      renderTagGroup("diff-tags", DIFF_OPTIONS, "diff", null);
+      renderTagGroup("contra-tags", CONTRA_OPTIONS, "contra", null, true);
+
+      try {
+        const [fRes, cRes, wRes] = await Promise.all([
+          fetch("./data/formulas.json"),
+          fetch("./data/clauses.json"),
+          fetch("./data/contraindications.json")
+        ]);
+        state.formulas = await fRes.json();
+        state.clauses = await cRes.json();
+        const wData = await wRes.json();
+        state.contraindications = wData.rules || [];
+      } catch (err) {
+        alert("讀取 data/*.json 失敗，請確認已部署至 GitHub Pages 或使用本機伺服器開啟。");
+        console.error(err);
+      }
+
+      document.getElementById("btn-run").addEventListener("click", runDiagnosis);
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        state.main.clear();
+        state.sub.clear();
+        state.diff.clear();
+        state.contra.clear();
+        initUIOnly();
+        document.getElementById("step4-card").classList.add("hidden");
+        document.getElementById("step5-card").classList.add("hidden");
+      });
+    }
+
+    function initUIOnly() {
+      renderTagGroup("main-tags", MAIN_OPTIONS, "main", 2);
+      renderTagGroup("sub-tags", SUB_OPTIONS, "sub", 3);
+      renderTagGroup("diff-tags", DIFF_OPTIONS, "diff", null);
+      renderTagGroup("contra-tags", CONTRA_OPTIONS, "contra", null, true);
+    }
+
+    init();
+  </script>
+</body>
+</html>
